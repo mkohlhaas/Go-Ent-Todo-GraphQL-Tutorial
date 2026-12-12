@@ -8,7 +8,6 @@ package todo
 import (
 	"context"
 	"fmt"
-
 	"todo/ent"
 )
 
