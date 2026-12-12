@@ -5,6 +5,9 @@ package ent
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
+	"strconv"
 	"todo/ent/todo"
 
 	"entgo.io/contrib/entgql"
@@ -320,6 +323,107 @@ func (_m *TodoQuery) Paginate(
 	}
 	conn.build(nodes, pager, after, first, before, last)
 	return conn, nil
+}
+
+var (
+	// TodoOrderFieldText orders Todo by text.
+	TodoOrderFieldText = &TodoOrderField{
+		Value: func(_m *Todo) (ent.Value, error) {
+			return _m.Text, nil
+		},
+		column: todo.FieldText,
+		toTerm: todo.ByText,
+		toCursor: func(_m *Todo) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.Text,
+			}
+		},
+	}
+	// TodoOrderFieldCreatedAt orders Todo by created_at.
+	TodoOrderFieldCreatedAt = &TodoOrderField{
+		Value: func(_m *Todo) (ent.Value, error) {
+			return _m.CreatedAt, nil
+		},
+		column: todo.FieldCreatedAt,
+		toTerm: todo.ByCreatedAt,
+		toCursor: func(_m *Todo) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.CreatedAt,
+			}
+		},
+	}
+	// TodoOrderFieldStatus orders Todo by status.
+	TodoOrderFieldStatus = &TodoOrderField{
+		Value: func(_m *Todo) (ent.Value, error) {
+			return _m.Status, nil
+		},
+		column: todo.FieldStatus,
+		toTerm: todo.ByStatus,
+		toCursor: func(_m *Todo) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.Status,
+			}
+		},
+	}
+	// TodoOrderFieldPriority orders Todo by priority.
+	TodoOrderFieldPriority = &TodoOrderField{
+		Value: func(_m *Todo) (ent.Value, error) {
+			return _m.Priority, nil
+		},
+		column: todo.FieldPriority,
+		toTerm: todo.ByPriority,
+		toCursor: func(_m *Todo) Cursor {
+			return Cursor{
+				ID:    _m.ID,
+				Value: _m.Priority,
+			}
+		},
+	}
+)
+
+// String implement fmt.Stringer interface.
+func (f TodoOrderField) String() string {
+	var str string
+	switch f.column {
+	case TodoOrderFieldText.column:
+		str = "TEXT"
+	case TodoOrderFieldCreatedAt.column:
+		str = "CREATED_AT"
+	case TodoOrderFieldStatus.column:
+		str = "STATUS"
+	case TodoOrderFieldPriority.column:
+		str = "PRIORITY"
+	}
+	return str
+}
+
+// MarshalGQL implements graphql.Marshaler interface.
+func (f TodoOrderField) MarshalGQL(w io.Writer) {
+	io.WriteString(w, strconv.Quote(f.String()))
+}
+
+// UnmarshalGQL implements graphql.Unmarshaler interface.
+func (f *TodoOrderField) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("TodoOrderField %T must be a string", v)
+	}
+	switch str {
+	case "TEXT":
+		*f = *TodoOrderFieldText
+	case "CREATED_AT":
+		*f = *TodoOrderFieldCreatedAt
+	case "STATUS":
+		*f = *TodoOrderFieldStatus
+	case "PRIORITY":
+		*f = *TodoOrderFieldPriority
+	default:
+		return fmt.Errorf("%s is not a valid TodoOrderField", str)
+	}
+	return nil
 }
 
 // TodoOrderField defines the ordering field of Todo.
