@@ -10,8 +10,8 @@ This is a **learning repo**, not a finished application. It follows the tutorial
 | --- | --- | --- |
 | 1 | [Query and Mutation](https://entgo.io/docs/tutorial-todo-crud) — basic ent | ✅ done |
 | 2 | [GraphQL Introduction](https://entgo.io/docs/tutorial-todo-gql) — entgql + gqlgen server | ✅ done |
-| 3 | [Relay Node Interface](https://entgo.io/docs/tutorial-todo-gql-node) | ⬜ next |
-| 4 | [Relay Cursor Connections](https://entgo.io/docs/tutorial-todo-gql-paginate) | ⬜ |
+| 3 | [Relay Node Interface](https://entgo.io/docs/tutorial-todo-gql-node) | ✅ done |
+| 4 | [Relay Cursor Connections](https://entgo.io/docs/tutorial-todo-gql-paginate) | ⬜ next |
 | 5 | [Field Collection](https://entgo.io/docs/tutorial-todo-gql-field-collection) | ⬜ |
 | 6 | [Transactional Mutations](https://entgo.io/docs/tutorial-todo-gql-tx-mutation) | ⬜ |
 | 7 | [Mutation Inputs](https://entgo.io/docs/tutorial-todo-gql-mutation-input) | ⬜ |
@@ -20,15 +20,28 @@ This is a **learning repo**, not a finished application. It follows the tutorial
 
 ## Where we are now
 
-Currently at **step 2 complete — GraphQL introduction (entgql + gqlgen)**:
+Currently at **step 3 complete — Relay Node Interface**:
 
 - The `Todo` schema (`ent/schema/todo.go`) includes entgql annotations (`QueryField()`, `Mutations(entgql.MutationCreate())`).
 - Code generation runs from the repo root (`go generate .` / `make generate`) via `generate.go` -> `ent/entc.go`, which enables the entgql extension and generates `ent.graphql`.
 - gqlgen is wired (`gqlgen.yml`, `generated.go`, `resolver.go`, `ent.resolvers.go`, `todo.resolvers.go`).
 - A GraphQL server is available in `cmd/todo/main.go` (SQLite in-memory, Playground at `http://localhost:8081/`, query endpoint `/query`).
+- The Relay `Node` interface is implemented: `ent.graphql` declares `interface Node`, `node(id: ID!)`, and `nodes(ids: [ID!]!)`; `Todo implements Node`; and `ent/gql_node.go` provides `ent.Noder` resolution.
 - The step 1 example (`example_test.go`) still passes (`make example`).
 
-Next up: **step 3 — Relay Node Interface**.
+Next up: **step 4 — Relay Cursor Connections**.
+
+## Relay Node IDs
+
+The GraphQL schema exposes the Relay `Node` interface (`node(id: ID!): Node`, `nodes(ids: [ID!]!): [Node]!`). In this repo IDs are plain `int`s (`gqlgen.yml` maps `ID` to `github.com/99designs/gqlgen/graphql.IntID`) — not Relay's opaque base64 `Type:localID` strings.
+
+The object type is encoded into the numeric ID using Ent **universal IDs**:
+
+- `cmd/todo/main.go` runs schema creation with `migrate.WithGlobalUniqueID(true)`. This allocates a disjoint ID range per table and stores the table-name mapping in the `ent_types` table.
+- `ent.Client.Noder` (generated in `ent/gql_node.go`) resolves the type for an ID by computing the range bucket (`idx = id / (1<<32 - 1)`), looking up the table name in `ent_types` (ordered by `id`), then dispatching to the matching query (e.g. `todo.Table` -> `client.Todo.Query().Where(todo.ID(id)).Only(ctx)`).
+- The returned ent entity implements `ent.Noder` (`IsNode()`), so gqlgen can return it as a `Node`.
+
+So the ID alone determines which object type to load; the resolver doesn't need a separate type argument (`ent.resolvers.go` just calls `r.client.Noder(ctx, id)`). This requires universal IDs to be enabled on the migration, since the type is derived from the numeric range. With only one entity type (`Todo`) the mapping is trivial; adding more node types adds more ranges and more `switch` cases in `ent/gql_node.go`.
 
 ## Data model
 
