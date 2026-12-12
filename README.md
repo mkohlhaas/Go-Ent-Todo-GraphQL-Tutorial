@@ -1,4 +1,4 @@
-# Go-Ent-Todo-Tutorial
+# Go-Ent-Todo-GraphQL-Tutorial
 
 Working through ent's official [Todo + GraphQL tutorial](https://entgo.io/docs/tutorial-todo-gql), step by step.
 
@@ -11,25 +11,34 @@ This is a **learning repo**, not a finished application. It follows the tutorial
 | 1 | [Query and Mutation](https://entgo.io/docs/tutorial-todo-crud) — basic ent | ✅ done |
 | 2 | [GraphQL Introduction](https://entgo.io/docs/tutorial-todo-gql) — entgql + gqlgen server | ✅ done |
 | 3 | [Relay Node Interface](https://entgo.io/docs/tutorial-todo-gql-node) | ✅ done |
-| 4 | [Relay Cursor Connections](https://entgo.io/docs/tutorial-todo-gql-paginate) | ⬜ next |
-| 5 | [Field Collection](https://entgo.io/docs/tutorial-todo-gql-field-collection) | ⬜ |
-| 6 | [Transactional Mutations](https://entgo.io/docs/tutorial-todo-gql-tx-mutation) | ⬜ |
-| 7 | [Mutation Inputs](https://entgo.io/docs/tutorial-todo-gql-mutation-input) | ⬜ |
-| 8 | [Filter Inputs](https://entgo.io/docs/tutorial-todo-gql-filter-input) | ⬜ |
-| 9 | [Schema Generator](https://entgo.io/docs/tutorial-todo-gql-schema-generator) | ⬜ |
+| 4 | [Relay Cursor Connections](https://entgo.io/docs/tutorial-todo-gql-paginate) | ✅ done |
+| 5 | [Field Collection](https://entgo.io/docs/tutorial-todo-gql-field-collection) | ✅ done |
+| 6 | [Transactional Mutations](https://entgo.io/docs/tutorial-todo-gql-tx-mutation) | ✅ done |
+| 7 | [Mutation Inputs](https://entgo.io/docs/tutorial-todo-gql-mutation-input) | ✅ done |
+| 8 | [Filter Inputs](https://entgo.io/docs/tutorial-todo-gql-filter-input) | ✅ done |
+| 9 | [Schema Generator](https://entgo.io/docs/tutorial-todo-gql-schema-generator) | ✅ done |
 
 ## Where we are now
 
-Currently at **step 3 complete — Relay Node Interface**:
+All chapters of the GraphQL tutorial are implemented:
 
-- The `Todo` schema (`ent/schema/todo.go`) includes entgql annotations (`QueryField()`, `Mutations(entgql.MutationCreate())`).
-- Code generation runs from the repo root (`go generate .` / `make generate`) via `generate.go` -> `ent/entc.go`, which enables the entgql extension and generates `ent.graphql`.
-- gqlgen is wired (`gqlgen.yml`, `generated.go`, `resolver.go`, `ent.resolvers.go`, `todo.resolvers.go`).
-- A GraphQL server is available in `cmd/todo/main.go` (SQLite in-memory, Playground at `http://localhost:8081/`, query endpoint `/query`).
-- The Relay `Node` interface is implemented: `ent.graphql` declares `interface Node`, `node(id: ID!)`, and `nodes(ids: [ID!]!)`; `Todo implements Node`; and `ent/gql_node.go` provides `ent.Noder` resolution.
+- The `Todo` schema (`ent/schema/todo.go`) includes entgql annotations for query fields, create/update mutations, ordering, and Relay connections (`QueryField()`, `Mutations(...)`, `OrderField(...)`, `RelayConnection()`).
+- Code generation runs from the repo root (`go generate .` / `make generate`) via `generate.go` -> `ent/entc.go`, which enables the entgql extension, generates `ent.graphql` (`WithSchemaGenerator()` / `WithSchemaPath(...)`), and enables `WhereInput` types (`entgql.WithWhereInputs(true)`).
+- gqlgen is wired (`gqlgen.yml`, `generated.go`, `resolver.go`, `ent.resolvers.go`, `todo.resolvers.go`, `extended.resolvers.go`).
+- The GraphQL server is in `cmd/todo/main.go` (SQLite in-memory, Playground at `http://localhost:8081/`, query endpoint `/query`) and uses `entgql.Transactioner` so mutations run transactionally and resolvers can use `ent.FromContext(ctx)`.
+- Relay Node interface is implemented (`node`/`nodes`, `Todo implements Node`, `ent/gql_node.go`).
+- `todos` is a Relay cursor connection (`after`/`before`/`first`/`last`/`orderBy`/`where`) resolved via `Paginate(...)`.
+- Mutations use generated Ent input types (`createTodo`, `updateTodo` with `SetInput`); `CreateTodoInput` is extended with `createChildren` (`extended.graphql` / `extended.resolvers.go`).
+- Filters are enabled; `TodoWhereInput` is extended with `isCompleted` and the `todos` resolver applies `where.Filter`.
 - The step 1 example (`example_test.go`) still passes (`make example`).
 
-Next up: **step 4 — Relay Cursor Connections**.
+## GraphQL schema files
+
+| File | Created by | Notes |
+| --- | --- | --- |
+| `ent.graphql` | **Generated** by Ent's entgql extension during `go generate .` (`ent/entc.go`: `WithSchemaGenerator()` + `WithSchemaPath("ent.graphql")`) | Derived from the Ent schema and its `entgql` annotations. Do not edit by hand. |
+| `todo.graphql` | **Hand-written** (repo source) | App-level GraphQL: `Mutation` (`createTodo`, `updateTodo`) and the `TodoWhereInput` extension (`isCompleted`). Listed in `gqlgen.yml`. |
+| `extended.graphql` | **Hand-written** (repo source) | Schema extensions for edge-creating mutations: `CreateTodoInput` gets `createChildren`. Listed in `gqlgen.yml`; gqlgen generates `extended.resolvers.go`. |
 
 ## Relay Node IDs
 
@@ -68,13 +77,15 @@ Add GraphQL Example
 ent/schema/todo.go   ← hand-written ent schema (edit this)
 ent/                 ← generated ent code (do not edit)
 ent/entc.go          ← ent + entgql codegen entrypoint
-generate.go          ← go:generate hook (runs ent/entc.go)
-ent.graphql          ← generated GraphQL schema (entgql)
+generate.go          ← go:generate hook (runs ent/entc.go, then gqlgen)
+ent.graphql          ← generated GraphQL schema (entgql; do not edit)
+todo.graphql         ← hand-written GraphQL mutations + filter extension
+extended.graphql     ← hand-written GraphQL schema extensions (createChildren)
 gqlgen.yml           ← gqlgen configuration
 resolver.go          ← gqlgen resolver root / dependency injection
-*.resolvers.go       ← resolver implementations
+*.resolvers.go       ← resolver implementations (ent, todo, extended)
 generated.go         ← gqlgen-generated runtime (do not edit)
-cmd/todo/main.go     ← GraphQL server (step 2)
+cmd/todo/main.go     ← GraphQL server
 example_test.go      ← step 1 walkthrough + test
 Makefile             ← common tasks
 go.mod
@@ -91,7 +102,7 @@ go.sum
 ```bash
 go mod download
 
-# Regenerate ent code + ent.graphql after editing ent/schema/todo.go
+# Regenerate ent code, ent.graphql, and gqlgen resolvers after schema changes
 make generate
 
 # Run the tests
@@ -120,7 +131,8 @@ The GraphQL Playground is served at `http://localhost:8081/`, with the query end
 
 Intentional differences from the tutorial, kept here for reference:
 
-- **Codegen location:** generation lives at the project root (`go generate .` / `make generate`) via `generate.go` + `ent/entc.go`, matching the step 2 layout.
+- **Codegen location:** generation lives at the project root (`go generate .` / `make generate`) via `generate.go` + `ent/entc.go`, which runs Ent/entgql and then gqlgen.
+- **GraphQL schema files:** `ent.graphql` is generated; `todo.graphql` and `extended.graphql` are hand-written and listed in `gqlgen.yml`.
 - **Makefile:** provides `generate`, `test`, `example`, `run`, `tidy`, `vet`, and `fmt` targets for the common workflow.
 - **`go.mod`:** declares Go `1.27.5`, and `golang.org/x/tools` is pinned to a recent version so codegen works on this toolchain.
 - **`opencode.jsonc`:** local agent/model configuration for OpenCode; unrelated to the tutorial itself.
