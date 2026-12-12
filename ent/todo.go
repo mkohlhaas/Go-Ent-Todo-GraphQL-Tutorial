@@ -41,6 +41,10 @@ type TodoEdges struct {
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [2]bool
+	// totalCount holds the count of the edges above.
+	totalCount [2]map[string]int
+
+	namedChildren map[string][]*Todo
 }
 
 // ChildrenOrErr returns the Children value or an error if the edge
@@ -187,6 +191,30 @@ func (_m *Todo) String() string {
 	builder.WriteString(fmt.Sprintf("%v", _m.Priority))
 	builder.WriteByte(')')
 	return builder.String()
+}
+
+// NamedChildren returns the Children named value or an error if the edge was not
+// loaded in eager-loading with this name.
+func (_m *Todo) NamedChildren(name string) ([]*Todo, error) {
+	if _m.Edges.namedChildren == nil {
+		return nil, &NotLoadedError{edge: name}
+	}
+	nodes, ok := _m.Edges.namedChildren[name]
+	if !ok {
+		return nil, &NotLoadedError{edge: name}
+	}
+	return nodes, nil
+}
+
+func (_m *Todo) appendNamedChildren(name string, edges ...*Todo) {
+	if _m.Edges.namedChildren == nil {
+		_m.Edges.namedChildren = make(map[string][]*Todo)
+	}
+	if len(edges) == 0 {
+		_m.Edges.namedChildren[name] = []*Todo{}
+	} else {
+		_m.Edges.namedChildren[name] = append(_m.Edges.namedChildren[name], edges...)
+	}
 }
 
 // Todos is a parsable slice of Todo.
