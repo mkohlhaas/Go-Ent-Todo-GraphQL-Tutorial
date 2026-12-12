@@ -52,7 +52,8 @@ func (Todo) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("parent", Todo.Type).
 			Unique().
-			From("children"),
+			From("children").
+			Annotations(entgql.RelayConnection()), // RelayConnection() annotation can also be used on the edge fields
 	}
 }
 
