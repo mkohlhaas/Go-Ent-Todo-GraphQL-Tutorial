@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Default model for active coding (Build)
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "agents": {
+    "plan": {
+      // Dedicated reasoning model for architecture and debugging
+      "model": "opencode/big-pickle"
+    },
+    "build": {
+      // Fast, idiomatic Go implementation and test generation
+      "model": "opencode/deepseek-v4.1-flash-free"
+    }
+  }
+}
