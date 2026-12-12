@@ -9,8 +9,8 @@ This is a **learning repo**, not a finished application. It follows the tutorial
 | Step | Tutorial page | Status |
 | --- | --- | --- |
 | 1 | [Query and Mutation](https://entgo.io/docs/tutorial-todo-crud) — basic ent | ✅ done |
-| 2 | [GraphQL Introduction](https://entgo.io/docs/tutorial-todo-gql) — entgql + gqlgen server | ⬜ next |
-| 3 | [Relay Node Interface](https://entgo.io/docs/tutorial-todo-gql-node) | ⬜ |
+| 2 | [GraphQL Introduction](https://entgo.io/docs/tutorial-todo-gql) — entgql + gqlgen server | ✅ done |
+| 3 | [Relay Node Interface](https://entgo.io/docs/tutorial-todo-gql-node) | ⬜ next |
 | 4 | [Relay Cursor Connections](https://entgo.io/docs/tutorial-todo-gql-paginate) | ⬜ |
 | 5 | [Field Collection](https://entgo.io/docs/tutorial-todo-gql-field-collection) | ⬜ |
 | 6 | [Transactional Mutations](https://entgo.io/docs/tutorial-todo-gql-tx-mutation) | ⬜ |
@@ -20,14 +20,15 @@ This is a **learning repo**, not a finished application. It follows the tutorial
 
 ## Where we are now
 
-Currently at **step 1 — plain ent + SQLite, no GraphQL yet**:
+Currently at **step 2 complete — GraphQL introduction (entgql + gqlgen)**:
 
-- `go.mod` has no `entgql` or `gqlgen` dependencies.
-- There is no `ent.graphql`, `gqlgen.yml`, `resolver.go`, `generated.go`, or `cmd/todo/` directory — those arrive in step 2.
-- The `Todo` schema is complete.
-- `example_test.go` reproduces the tutorial's example: create todos, link a parent and child, query, and traverse edges. It runs against an in-memory SQLite database.
+- The `Todo` schema (`ent/schema/todo.go`) includes entgql annotations (`QueryField()`, `Mutations(entgql.MutationCreate())`).
+- Code generation runs from the repo root (`go generate .` / `make generate`) via `generate.go` -> `ent/entc.go`, which enables the entgql extension and generates `ent.graphql`.
+- gqlgen is wired (`gqlgen.yml`, `generated.go`, `resolver.go`, `ent.resolvers.go`, `todo.resolvers.go`).
+- A GraphQL server is available in `cmd/todo/main.go` (SQLite in-memory, Playground at `http://localhost:8081/`, query endpoint `/query`).
+- The step 1 example (`example_test.go`) still passes (`make example`).
 
-> **Delta from the tutorial:** code generation currently lives in `ent/generate.go` (`go generate ./ent`). When step 2 adds `entgql` and `gqlgen`, the tutorial moves this to a root-level `generate.go` plus `ent/entc.go`. Expect that change next.
+Next up: **step 3 — Relay Node Interface**.
 
 ## Data model
 
@@ -51,9 +52,18 @@ Add GraphQL Example
 ## Project layout
 
 ```text
-ent/schema/todo.go   ← hand-written schema (edit this)
-ent/                 ← generated code (do not edit)
+ent/schema/todo.go   ← hand-written ent schema (edit this)
+ent/                 ← generated ent code (do not edit)
+ent/entc.go          ← ent + entgql codegen entrypoint
+generate.go          ← go:generate hook (runs ent/entc.go)
+ent.graphql          ← generated GraphQL schema (entgql)
+gqlgen.yml           ← gqlgen configuration
+resolver.go          ← gqlgen resolver root / dependency injection
+*.resolvers.go       ← resolver implementations
+generated.go         ← gqlgen-generated runtime (do not edit)
+cmd/todo/main.go     ← GraphQL server (step 2)
 example_test.go      ← step 1 walkthrough + test
+Makefile             ← common tasks
 go.mod
 go.sum
 ```
@@ -68,17 +78,20 @@ go.sum
 ```bash
 go mod download
 
-# Run the tests (executes the step 1 example against in-memory SQLite)
-go test ./...
+# Regenerate ent code + ent.graphql after editing ent/schema/todo.go
+make generate
 
-# Show the example's output explicitly
-go test -run ExampleTodo -v ./...
+# Run the tests
+make test
 
-# Regenerate ent code after editing ent/schema/todo.go
-go generate ./ent
+# Show the step 1 example's output explicitly
+make example
+
+# Run the GraphQL server (listens on :8081)
+make run
 ```
 
-A passing example prints:
+The step 1 example prints:
 
 ```text
 1: "Add GraphQL Example"
@@ -88,12 +101,15 @@ A passing example prints:
 1: "Add GraphQL Example"
 ```
 
+The GraphQL Playground is served at `http://localhost:8081/`, with the query endpoint at `/query`.
+
 ## Notes and divergences
 
 Intentional differences from the tutorial, kept here for reference:
 
-- **Codegen location:** generation lives in `ent/generate.go` (`go generate ./ent`) until step 2 relocates it to the project root.
-- **`go.mod`:** includes a `replace` directive pinning `golang.org/x/tools` to a newer version, plus a recent Go toolchain version.
+- **Codegen location:** generation lives at the project root (`go generate .` / `make generate`) via `generate.go` + `ent/entc.go`, matching the step 2 layout.
+- **Makefile:** provides `generate`, `test`, `example`, `run`, `tidy`, `vet`, and `fmt` targets for the common workflow.
+- **`go.mod`:** declares Go `1.27.5`, and `golang.org/x/tools` is pinned to a recent version so codegen works on this toolchain.
 - **`opencode.jsonc`:** local agent/model configuration for OpenCode; unrelated to the tutorial itself.
 
 ## References
