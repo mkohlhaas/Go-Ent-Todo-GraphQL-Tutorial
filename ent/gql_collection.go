@@ -132,6 +132,9 @@ func newTodoPaginateArgs(rv map[string]any) *todoPaginateArgs {
 			}
 		}
 	}
+	if v, ok := rv[whereField].(*TodoWhereInput); ok {
+		args.opts = append(args.opts, WithTodoFilter(v.Filter))
+	}
 	return args
 }
 
