@@ -1,18 +1,21 @@
 GO ?= go
 
+# Needed for `set -o pipefail` in the test target.
+SHELL := /bin/bash
+
 .PHONY: generate test example run tidy vet fmt
 
 ## generate: regenerate ent code (and GraphQL schema via entgql)
 generate:
 	$(GO) generate .
 
-## test: run all tests
+## test: run all tests (forces a fresh run, hides "no test files" lines)
 test:
-	$(GO) test ./...
+	@set -o pipefail; $(GO) test -count=1 ./... 2>&1 | grep -v '\[no test files\]'
 
 ## example: run the step 1 example with output
 example:
-	$(GO) test -run ExampleTodo -v ./...
+	$(GO) test -count=1 -run ExampleTodo -v .
 
 ## run: run the GraphQL server (available from tutorial step 2 onward)
 run:

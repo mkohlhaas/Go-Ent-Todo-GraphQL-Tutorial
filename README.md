@@ -87,6 +87,7 @@ resolver.go          ← gqlgen resolver root / dependency injection
 generated.go         ← gqlgen-generated runtime (do not edit)
 cmd/todo/main.go     ← GraphQL server
 example_test.go      ← step 1 walkthrough + test
+graphql_test.go      ← GraphQL API usage tests (create/query/update/filter/order/paginate)
 Makefile             ← common tasks
 go.mod
 go.sum
@@ -105,7 +106,7 @@ go mod download
 # Regenerate ent code, ent.graphql, and gqlgen resolvers after schema changes
 make generate
 
-# Run the tests
+# Run the tests (fresh run, hides packages without tests)
 make test
 
 # Show the step 1 example's output explicitly
@@ -126,6 +127,26 @@ The step 1 example prints:
 ```
 
 The GraphQL Playground is served at `http://localhost:8081/`, with the query endpoint at `/query`.
+
+## GraphQL tests as usage examples
+
+`graphql_test.go` spins up an in-memory Ent client + GraphQL handler and runs real
+operations, so it doubles as documentation for how to call the API:
+
+```bash
+go test -run TestGraphQL -v .
+```
+
+| Test | Demonstrates |
+| --- | --- |
+| `TestGraphQL_CreateAndQuery` | `createTodo`, `node(id)`, and `nodes(ids)` |
+| `TestGraphQL_Update` | `updateTodo` (text, status, priority, `parentID`) |
+| `TestGraphQL_ListOrderAndPaginate` | `todos` with `orderBy`, `first`, `after`, `pageInfo`, `totalCount` |
+| `TestGraphQL_Filter` | generated predicates (`status`, `textContains`) and the custom `isCompleted` filter |
+| `TestGraphQL_CreateChildren` | nested `createChildren` in a transactional create mutation |
+
+Each test contains the exact GraphQL operation and variables, so copy/paste from
+there into the Playground to try it interactively.
 
 ## Notes and divergences
 
