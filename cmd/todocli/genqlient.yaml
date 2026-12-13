@@ -1,0 +1,26 @@
+# genqlient configuration: https://github.com/Khan/genqlient
+#
+# Paths are relative to this file. The schema is the same three files gqlgen
+# uses, so the generated client always matches the server.
+schema:
+  - ../../ent.graphql
+  - ../../todo.graphql
+  - ../../extended.graphql
+operations:
+  - genqlient.graphql
+generated: generated.go
+package: main
+# Optional input fields become pointers, so unset flags are omitted from the
+# request instead of being sent as zero values (e.g. status: "").
+optional: pointer
+
+# Match gqlgen.yml: GraphQL ID is a Go int on the server, but GraphQL
+# serializes IDs as strings over the wire (and gqlgen's IntID does the same),
+# so the client binds ID to string and converts at the CLI boundary.
+bindings:
+  ID:
+    type: string
+  Time:
+    type: time.Time
+  Cursor:
+    type: string

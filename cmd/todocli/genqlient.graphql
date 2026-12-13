@@ -1,0 +1,78 @@
+# Operations for the todocli client. genqlient generates a typed Go function
+# for each one; run `go generate ./cmd/todocli` after editing.
+
+query ListTodos(
+  $first: Int
+  $after: Cursor
+  $orderBy: TodoOrder
+  $where: TodoWhereInput
+) {
+  todos(first: $first, after: $after, orderBy: $orderBy, where: $where) {
+    totalCount
+    edges {
+      cursor
+      node {
+        id
+        text
+        status
+        priority
+        createdAt
+        parent {
+          id
+          text
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      hasPreviousPage
+      startCursor
+      endCursor
+    }
+  }
+}
+
+query GetTodo($id: ID!) {
+  node(id: $id) {
+    __typename
+    ... on Todo {
+      id
+      text
+      status
+      priority
+      createdAt
+      parent {
+        id
+        text
+      }
+    }
+  }
+}
+
+mutation CreateTodo($input: CreateTodoInput!) {
+  createTodo(input: $input) {
+    id
+    text
+    status
+    priority
+    createdAt
+    parent {
+      id
+      text
+    }
+  }
+}
+
+mutation UpdateTodo($id: ID!, $input: UpdateTodoInput!) {
+  updateTodo(id: $id, input: $input) {
+    id
+    text
+    status
+    priority
+    createdAt
+    parent {
+      id
+      text
+    }
+  }
+}

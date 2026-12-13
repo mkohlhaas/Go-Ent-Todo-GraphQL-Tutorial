@@ -3,11 +3,20 @@ GO ?= go
 # Needed for `set -o pipefail` in the test target.
 SHELL := /bin/bash
 
-.PHONY: generate test example run tidy vet fmt
+.PHONY: generate cli-generate cli test example run tidy vet fmt
 
-## generate: regenerate ent code (and GraphQL schema via entgql)
+## generate: regenerate ent code, ent.graphql, gqlgen resolvers, and the CLI client
 generate:
 	$(GO) generate .
+	$(GO) generate ./cmd/todocli
+
+## cli-generate: regenerate the genqlient CLI client only
+cli-generate:
+	$(GO) generate ./cmd/todocli
+
+## cli: run the genqlient CLI (e.g. make cli ARGS="list -first 5")
+cli:
+	$(GO) run ./cmd/todocli $(ARGS)
 
 ## test: run all tests (forces a fresh run, hides "no test files" lines)
 test:
